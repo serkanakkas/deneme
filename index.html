@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dünya Atlası — Ülkeler, Şehirler, Tarih ve Kültür</title>
+  <meta name="description" content="Dünyadaki tüm ülkelerin nüfusu, şehirleri, kısa tarihi, ekonomisi, ünlüleri, tarihi kişilikleri ve gezilecek yerleri.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="ust">
+    <div class="ust-ic">
+      <a href="#/" class="logo" aria-label="Ana sayfa"><span aria-hidden="true">🌍</span> Dünya Atlası</a>
+      <div class="arama-kutu">
+        <input id="arama" type="search" placeholder="Ülke, başkent veya şehir ara…" autocomplete="off" aria-label="Ara">
+      </div>
+      <button id="rastgele" class="dugme" title="Rastgele bir ülke aç">🎲 Rastgele</button>
+    </div>
+  </header>
+
+  <main id="uygulama" tabindex="-1"></main>
+
+  <footer class="alt">
+    <p>Veri kaynakları: nüfus ve GSYİH — Dünya Bankası; şehir nüfusları — GeoNames (CC BY 4.0); ülke bilgileri — mledoze/countries (ODbL); bayraklar — flagcdn.com; ek özetler — Türkçe Vikipedi. Sayılar kaynakların son güncel yılına aittir ve yaklaşık değerlerdir.</p>
+  </footer>
+
+  <script src="data/countries.js"></script>
+  <script src="data/detaylar-avrupa.js"></script>
+  <script src="data/detaylar-asya.js"></script>
+  <script src="data/detaylar-afrika.js"></script>
+  <script src="data/detaylar-amerika-okyanusya.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
