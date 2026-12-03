@@ -145,11 +145,63 @@ table.sehirler td.sayi { text-align: right; font-variant-numeric: tabular-nums; 
 .bos { text-align: center; color: var(--soluk); padding: 40px 0; }
 .alt { max-width: 1200px; margin: 20px auto 30px; padding: 0 16px; color: var(--soluk); font-size: .82rem; }
 
+/* Menü */
+.menu { display: flex; gap: 6px; }
+
+.sayfa-baslik { margin: 0 0 12px; font-size: clamp(1.5rem, 4vw, 2rem); }
+
+/* Karşılaştırma */
+.kar-secim { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+.kar-secim select {
+  flex: 1; padding: 10px 12px; border-radius: 999px; border: 1px solid var(--cizgi);
+  background: var(--kart); color: var(--yazi); font: inherit; font-size: 16px; min-width: 0;
+}
+table.karsilastir { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table.karsilastir th, table.karsilastir td { padding: 9px 8px; border-bottom: 1px solid var(--cizgi); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+table.karsilastir tbody th { color: var(--soluk); font-weight: 600; width: 28%; }
+table.karsilastir thead th { width: 36%; }
+.kar-ulke { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--yazi); font-size: 1.1rem; }
+.kar-ulke img { width: 100%; max-width: 160px; border-radius: 6px; border: 1px solid var(--cizgi); }
+.kar-cubuk { margin-top: 5px; background: var(--zemin); border-radius: 4px; }
+.kazanan { font-weight: 700; }
+
+/* Bilmece */
+.oyun { max-width: 760px; margin-inline: auto; }
+.ilerleme { display: flex; justify-content: space-between; color: var(--soluk); font-size: .95rem; }
+.ilerleme-cubuk { height: 6px; background: var(--zemin); border-radius: 3px; margin: 6px 0 14px; overflow: hidden; }
+.ilerleme-cubuk div { height: 100%; background: var(--vurgu); transition: width .3s; }
+.soru-aciklama { font-size: 1.1rem; font-weight: 600; text-align: center; margin: 6px 0 12px; }
+.soru-bayrak { display: grid; place-items: center; margin: 0 auto 16px; max-width: 360px; }
+.soru-bayrak img { width: 100%; border-radius: 8px; border: 1px solid var(--cizgi); box-shadow: var(--golge); }
+.soru-metin { text-align: center; font-size: clamp(1.6rem, 5vw, 2.4rem); font-weight: 700; margin-bottom: 8px; }
+.oyun .kaynak-notu { text-align: center; }
+.secenekler { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.secenek {
+  min-height: 52px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--cizgi);
+  background: var(--zemin); color: var(--yazi); font: inherit; font-weight: 600; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+}
+.secenek:hover:not(:disabled) { border-color: var(--vurgu); }
+.secenek:disabled { cursor: default; }
+.secenek.dogru { border-color: #2e7d32; background: color-mix(in srgb, #2e7d32 18%, var(--kart)); }
+.secenek.yanlis { border-color: #c62828; background: color-mix(in srgb, #c62828 18%, var(--kart)); }
+.secenek-bayrak img { width: 100%; max-width: 200px; border-radius: 6px; }
+.geri-bildirim { margin-top: 14px; padding: 12px 14px; border-radius: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.geri-bildirim .dugme { margin-left: auto; }
+.geri-bildirim.iyi { background: color-mix(in srgb, #2e7d32 14%, var(--kart)); }
+.geri-bildirim.kotu { background: color-mix(in srgb, #c62828 12%, var(--kart)); }
+.sonuc { text-align: center; padding: 20px 0; }
+.buyuk-puan { font-size: 3.2rem; font-weight: 800; color: var(--vurgu); }
+
 @media (max-width: 640px) {
+  .menu { order: 2; flex-basis: 100%; }
+  .menu .dugme { flex: 1; text-align: center; padding: 8px 6px; }
+  .secenekler:not(.iki) { grid-template-columns: 1fr; }
   .ust-ic { flex-wrap: wrap; }
   .arama-kutu { order: 3; flex-basis: 100%; }
   .logo { flex: 1; }
   .kahraman { grid-template-columns: 1fr; }
-  .sekmeler { top: 104px; }
+  .ust { position: static; }
+  .sekmeler { top: 0; }
   .cubuk-kap { display: none; }
 }

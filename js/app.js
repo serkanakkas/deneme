@@ -15,7 +15,7 @@
     sirala: "ad",
     sadeceBagimsiz: true,
     sadeceFavori: false,
-    favoriler: new Set(JSON.parse(localStorage.getItem("favoriler") || "[]")),
+    favoriler: new Set((() => { try { return JSON.parse(localStorage.getItem("favoriler") || "[]"); } catch (e) { return []; } })()),
   };
 
   // ---------- Yardımcılar ----------
@@ -43,7 +43,7 @@
     return `<img src="${bayrakUrl(u, w)}" alt="${esc(u.ad)} bayrağı" loading="lazy" ${cls ? `class="${cls}"` : ""}
       onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${u.bayrak}',style:'font-size:${w >= 320 ? 4 : w >= 160 ? 3 : 1}rem;line-height:1'}))">`;
   }
-  function favoriKaydet() { localStorage.setItem("favoriler", JSON.stringify([...durum.favoriler])); }
+  function favoriKaydet() { try { localStorage.setItem("favoriler", JSON.stringify([...durum.favoriler])); } catch (e) { /* yok say */ } }
 
   // Arama dizini: ad, resmi ad, İngilizce ad, başkent, şehirler
   const DIZIN = new Map(ULKELER.map(u => [u.id, {
@@ -187,6 +187,7 @@
           </div>
           <div class="aksiyonlar">
             <button id="fav" class="dugme ${favori ? "aktif" : ""}">${favori ? "★ Favorilerde" : "☆ Favorilere ekle"}</button>
+            <a class="dugme" href="#/karsilastir/${u.id}/${u.id === "TR" ? "DE" : "TR"}">⚖️ Karşılaştır</a>
             <a class="dugme" href="https://tr.wikipedia.org/wiki/${encodeURIComponent(u.ad)}" target="_blank" rel="noopener">Vikipedi ↗</a>
           </div>
         </div>
@@ -244,11 +245,183 @@
     }
   }
 
+  // ---------- Karşılaştırma ----------
+  function karsilastirCiz(a, b) {
+    const sirali = ULKELER.slice().sort((x, y) => x.ad.localeCompare(y.ad, "tr"));
+    const A = ISO2[a] || ISO2.TR, B = ISO2[b] || ISO2.DE;
+    const secim = (id, sec) => `<select id="${id}" aria-label="Ülke seç">${sirali.map(u =>
+      `<option value="${u.id}" ${u.id === sec.id ? "selected" : ""}>${esc(u.ad)}</option>`).join("")}</select>`;
+    const yog = u => (u.nufus && u.yuzolcum ? u.nufus / u.yuzolcum : null);
+    const satirlar = [
+      ["👥 Nüfus", u => u.nufus, buyukSayi],
+      ["📐 Yüzölçümü", u => u.yuzolcum, v => sayi.format(Math.round(v)) + " km²"],
+      ["🏘️ Nüfus yoğunluğu", yog, v => kisa.format(v) + " kişi/km²"],
+      ["💰 GSYİH", u => u.gsyih, para],
+      ["💵 Kişi başı GSYİH", u => (kisiBasi(u) > 0 ? kisiBasi(u) : null), v => sayi.format(Math.round(v)) + " $"],
+      ["🏙️ En büyük şehir", u => (u.sehirler[0] ? u.sehirler[0][1] : null), null],
+      ["🤝 Komşu sayısı", u => u.komsular.length, v => sayi.format(v)],
+    ];
+    const satirHTML = ([ad, f, bicim]) => {
+      const va = f(A), vb = f(B);
+      const max = Math.max(va || 0, vb || 0) || 1;
+      const hucre = (u, v, diger) => {
+        const metin = bicim ? (v == null ? "—" : bicim(v)) : (u.sehirler[0] ? `${esc(u.sehirler[0][0])} (${buyukSayi(u.sehirler[0][1])})` : "—");
+        const kazanan = v != null && diger != null && v > diger;
+        return `<td><div class="${kazanan ? "kazanan" : ""}">${metin}</div><div class="kar-cubuk"><div class="cubuk" style="width:${v ? Math.max(1, (v / max) * 100) : 0}%"></div></div></td>`;
+      };
+      const oran = va && vb ? (va >= vb ? va / vb : vb / va) : null;
+      return `<tr><th scope="row">${ad}${oran && oran >= 1.05 && bicim ? `<div class="kaynak-notu">${kisa.format(oran)} kat fark</div>` : ""}</th>${hucre(A, va, vb)}${hucre(B, vb, va)}</tr>`;
+    };
+    const metinSatir = (ad, f) => `<tr><th scope="row">${ad}</th><td>${esc(f(A))}</td><td>${esc(f(B))}</td></tr>`;
+    $app.innerHTML = `
+      <a class="geri" href="#/">← Tüm ülkeler</a>
+      <h1 class="sayfa-baslik">⚖️ Ülke Karşılaştır</h1>
+      <div class="kar-secim">${secim("ka", A)}<button id="degistir" class="dugme" title="Yer değiştir">⇄</button>${secim("kb", B)}</div>
+      <div class="bolum">
+        <table class="karsilastir">
+          <thead><tr><th></th>
+            <th><a href="#/ulke/${A.id}" class="kar-ulke">${bayrakImg(A, 160)}<span>${esc(A.ad)}</span></a></th>
+            <th><a href="#/ulke/${B.id}" class="kar-ulke">${bayrakImg(B, 160)}<span>${esc(B.ad)}</span></a></th></tr></thead>
+          <tbody>
+            ${metinSatir("🏛️ Başkent", u => u.baskent.join(", ") || "—")}
+            ${metinSatir("🌍 Kıta / bölge", u => [u.kita, u.bolge].filter(Boolean).join(" · "))}
+            ${satirlar.map(satirHTML).join("")}
+            ${metinSatir("🗣️ Diller", u => u.diller.join(", ") || "—")}
+            ${metinSatir("🪙 Para birimi", u => u.para.map(p => p.ad).join(", ") || "—")}
+            ${metinSatir("🌊 Denize kıyı", u => (u.kiyi ? "Var" : "Yok"))}
+          </tbody>
+        </table>
+        <p class="kaynak-notu">Daha büyük değer kalın yazılır.</p>
+      </div>`;
+    const git = () => { location.hash = `#/karsilastir/${$app.querySelector("#ka").value}/${$app.querySelector("#kb").value}`; };
+    $app.querySelector("#ka").addEventListener("change", git);
+    $app.querySelector("#kb").addEventListener("change", git);
+    $app.querySelector("#degistir").addEventListener("click", () => { location.hash = `#/karsilastir/${B.id}/${A.id}`; });
+  }
+
+  // ---------- Bilmece ----------
+  const MODLAR = {
+    bayrak: { ad: "🏳️ Bayrak", aciklama: "Bu bayrak hangi ülkenin?" },
+    baskent: { ad: "🏛️ Başkent", aciklama: "Bu ülkenin başkenti neresi?" },
+    sehir: { ad: "🏙️ Şehir", aciklama: "Bu şehir hangi ülkede?" },
+    nufus: { ad: "👥 Nüfus", aciklama: "Hangisinin nüfusu daha fazla?" },
+  };
+  const oyun = { mod: "bayrak", zorluk: "kolay", soru: null, no: 0, puan: 0, seri: 0, cevaplandi: false, kullanilan: new Set() };
+  const TUR = 10;
+  function rekorAl(m) { try { return +localStorage.getItem("rekor-" + m) || 0; } catch (e) { return 0; } }
+  function rekorYaz(m, v) { try { localStorage.setItem("rekor-" + m, v); } catch (e) { /* yok say */ } }
+  function karistir(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function havuz() {
+    return ULKELER.filter(u => u.bagimsiz && u.nufus && u.baskent.length &&
+      (oyun.zorluk === "zor" || u.nufus > 8e6));
+  }
+  function secenekler(dogru, h, n) {
+    const ayniKita = karistir(h.filter(u => u.id !== dogru.id && u.kita === dogru.kita));
+    const diger = karistir(h.filter(u => u.id !== dogru.id && u.kita !== dogru.kita));
+    return karistir([dogru, ...ayniKita.concat(diger).slice(0, n - 1)]);
+  }
+  function soruUret() {
+    const h = havuz();
+    let adaylar = h.filter(u => !oyun.kullanilan.has(u.id));
+    if (oyun.mod === "sehir") adaylar = adaylar.filter(u => u.sehirler.some(s => !u.baskent.includes(s[0])));
+    const dogru = adaylar[Math.floor(Math.random() * adaylar.length)];
+    oyun.kullanilan.add(dogru.id);
+    if (oyun.mod === "nufus") {
+      const rakip = karistir(h.filter(u => u.id !== dogru.id && u.nufus !== dogru.nufus))[0];
+      const ikisi = karistir([dogru, rakip]);
+      return { secenek: ikisi, dogru: ikisi[0].nufus > ikisi[1].nufus ? ikisi[0] : ikisi[1] };
+    }
+    const s = { dogru, secenek: secenekler(dogru, h, 4) };
+    if (oyun.mod === "sehir") {
+      const sehir = dogru.sehirler.find(x => !dogru.baskent.includes(x[0]));
+      s.sehir = sehir;
+    }
+    return s;
+  }
+  function yeniTur() { oyun.no = 0; oyun.puan = 0; oyun.seri = 0; oyun.kullanilan.clear(); sonrakiSoru(); }
+  function sonrakiSoru() { oyun.no++; oyun.cevaplandi = false; oyun.soru = soruUret(); bilmeceCiz(); }
+
+  function bilmeceCiz() {
+    const s = oyun.soru;
+    const bitti = oyun.no > TUR;
+    let govde;
+    if (bitti) {
+      const rekor = rekorAl(oyun.mod + oyun.zorluk);
+      const yeniRekor = oyun.puan > rekor;
+      if (yeniRekor) rekorYaz(oyun.mod + oyun.zorluk, oyun.puan);
+      const yorum = oyun.puan === TUR ? "Kusursuz! 🏆" : oyun.puan >= 7 ? "Harika! 🎉" : oyun.puan >= 4 ? "Fena değil 👍" : "Tekrar dene 💪";
+      govde = `<div class="sonuc"><div class="buyuk-puan">${oyun.puan} / ${TUR}</div><p>${yorum}</p>
+        ${yeniRekor ? "<p><strong>Yeni rekor!</strong></p>" : `<p class="kaynak-notu">Rekorun: ${rekor}</p>`}
+        <button id="yeniden" class="dugme aktif">Yeniden oyna</button></div>`;
+    } else {
+      let soruHTML;
+      if (oyun.mod === "bayrak") soruHTML = `<div class="soru-bayrak">${bayrakImg(s.dogru, 640)}</div>`;
+      else if (oyun.mod === "baskent") soruHTML = `<div class="soru-metin">${esc(s.dogru.ad)}</div>`;
+      else if (oyun.mod === "sehir") soruHTML = `<div class="soru-metin">${esc(s.sehir[0])}</div><p class="kaynak-notu">Nüfus: ${sayi.format(s.sehir[1])}</p>`;
+      else soruHTML = "";
+      const etiket = u => oyun.mod === "baskent" ? esc(u.baskent[0]) : esc(u.ad);
+      const secenekHTML = s.secenek.map(u => {
+        let cls = "secenek";
+        if (oyun.cevaplandi) {
+          if (u.id === s.dogru.id) cls += " dogru";
+          else if (u.id === oyun.secilen) cls += " yanlis";
+        }
+        const ek = oyun.mod === "nufus"
+          ? `<span class="secenek-bayrak">${bayrakImg(u, 160)}</span>${oyun.cevaplandi ? `<span class="kaynak-notu">${buyukSayi(u.nufus)}</span>` : ""}` : "";
+        return `<button class="${cls}" data-id="${u.id}" ${oyun.cevaplandi ? "disabled" : ""}>${ek}<span>${etiket(u)}</span></button>`;
+      }).join("");
+      const dogruMu = oyun.secilen === s.dogru.id;
+      govde = `
+        <div class="ilerleme"><span>Soru ${oyun.no} / ${TUR}</span><span>Puan: <strong>${oyun.puan}</strong>${oyun.seri > 1 ? ` · 🔥 ${oyun.seri} seri` : ""}</span></div>
+        <div class="ilerleme-cubuk"><div style="width:${((oyun.no - 1) / TUR) * 100}%"></div></div>
+        <p class="soru-aciklama">${MODLAR[oyun.mod].aciklama}</p>
+        ${soruHTML}
+        <div class="secenekler ${oyun.mod === "nufus" ? "iki" : ""}">${secenekHTML}</div>
+        ${oyun.cevaplandi ? `<div class="geri-bildirim ${dogruMu ? "iyi" : "kotu"}">
+          ${dogruMu ? "✅ Doğru!" : `❌ Doğru cevap: <strong>${oyun.mod === "baskent" ? esc(s.dogru.baskent[0]) : esc(s.dogru.ad)}</strong>`}
+          · <a href="#/ulke/${s.dogru.id}">${esc(s.dogru.ad)} hakkında bilgi ↗</a>
+          <button id="sonraki" class="dugme aktif">${oyun.no === TUR ? "Sonucu gör" : "Sonraki →"}</button></div>` : ""}`;
+    }
+    $app.innerHTML = `
+      <a class="geri" href="#/">← Tüm ülkeler</a>
+      <h1 class="sayfa-baslik">🎯 Bilmece</h1>
+      <div class="filtreler">
+        ${Object.entries(MODLAR).map(([k, m]) => `<button class="dugme ${oyun.mod === k ? "aktif" : ""}" data-mod="${k}">${m.ad}</button>`).join("")}
+        <span class="ayrac"></span>
+        <label>Zorluk <select id="zorluk">
+          <option value="kolay" ${oyun.zorluk === "kolay" ? "selected" : ""}>Kolay (büyük ülkeler)</option>
+          <option value="zor" ${oyun.zorluk === "zor" ? "selected" : ""}>Zor (tüm ülkeler)</option>
+        </select></label>
+      </div>
+      <div class="bolum oyun">${govde}</div>`;
+
+    $app.querySelectorAll("[data-mod]").forEach(b => b.addEventListener("click", () => { oyun.mod = b.dataset.mod; yeniTur(); }));
+    $app.querySelector("#zorluk").addEventListener("change", e => { oyun.zorluk = e.target.value; yeniTur(); });
+    $app.querySelectorAll(".secenek").forEach(b => b.addEventListener("click", () => {
+      if (oyun.cevaplandi) return;
+      oyun.cevaplandi = true; oyun.secilen = b.dataset.id;
+      if (b.dataset.id === s.dogru.id) { oyun.puan++; oyun.seri++; } else oyun.seri = 0;
+      bilmeceCiz();
+      $app.querySelector("#sonraki")?.focus();
+    }));
+    $app.querySelector("#sonraki")?.addEventListener("click", () => { if (oyun.no === TUR) { oyun.no++; bilmeceCiz(); } else sonrakiSoru(); });
+    $app.querySelector("#yeniden")?.addEventListener("click", yeniTur);
+  }
+
   // ---------- Yönlendirme ----------
   let sonDetay = null;
   function yonlendir() {
     const [, sayfa, id, bolum] = location.hash.split("/");
-    if (sayfa === "ulke" && id) {
+    document.querySelectorAll(".menu a").forEach(a => a.classList.toggle("aktif", a.getAttribute("href") === "#/" + (sayfa || "")));
+    if (sayfa === "karsilastir") {
+      sonDetay = null;
+      karsilastirCiz(id, bolum);
+      document.title = "Karşılaştır — Dünya Atlası";
+    } else if (sayfa === "bilmece") {
+      sonDetay = null;
+      if (!oyun.soru) yeniTur(); else bilmeceCiz();
+      document.title = "Bilmece — Dünya Atlası";
+    } else if (sayfa === "ulke" && id) {
       if (sonDetay !== id) { detayCiz(id); window.scrollTo(0, 0); sonDetay = id; }
       if (bolum) document.getElementById("b-" + bolum)?.scrollIntoView({ behavior: "smooth" });
       document.title = `${ISO2[id]?.ad || "Ülke"} — Dünya Atlası`;
@@ -264,7 +437,8 @@
     clearTimeout(zamanlayici);
     zamanlayici = setTimeout(() => {
       durum.arama = $arama.value;
-      if (location.hash.startsWith("#/ulke")) location.hash = "#/"; else listeCiz();
+      const s = location.hash.split("/")[1];
+      if (s) location.hash = "#/"; else listeCiz();
     }, 150);
   });
   document.getElementById("rastgele").addEventListener("click", () => {
