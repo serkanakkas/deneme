@@ -1,5 +1,7 @@
 # 🌍 Dünya Atlası
 
+> Bu depoda ayrıca **[Nur Rehberim](nur/)** bulunur: Arap alfabesi öğretici, günlük görevler, ayet, hadis, kıssa ve tefsir içeren kişisel İslam rehberi (`nur/` klasörü).
+
 Dünyadaki tüm ülkeleri (250 ülke ve bölge) Türkçe olarak tanıtan, kurulum gerektirmeyen bir web uygulaması.
 
 ## Neler var?

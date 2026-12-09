@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nur Rehberim</title>
+<meta name="claude:search" content="Türkçe kişisel İslam rehberi uygulaması. Arap alfabesini (Elif-Ba) adım adım derslerle ve alıştırmalarla öğretir; günlük görevler, günün ayeti ve hadisi, kısa sureler ve tefsirleri, peygamber kıssaları, dualar, tesbih sayacı ve namaz vakitleri içerir. Lacivert ve turkuaz çini desenli, telefona kurulabilen bir uygulama.">
+<meta name="description" content="Arap alfabesi öğretici, günlük görevler, ayet ve hadis önerileri, kıssalar, tefsir, dualar ve namaz vakitleri.">
+<meta name="theme-color" content="#183f73">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nur Rehberim">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Amiri:wght@400;700&display=swap">
+<link rel="stylesheet" href="css/nur.css">
+</head>
+<body>
+<header class="ust" id="ust">
+  <button class="geri" id="geri" aria-label="Geri" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <h1 id="baslik">Nur Rehberim</h1>
+  <a class="ust-xp" href="#profil" id="ustXp" aria-label="Profil ve ilerleme">0 puan</a>
+</header>
+
+<main id="app" tabindex="-1">
+  <p class="yukleniyor">Yükleniyor…</p>
+</main>
+
+<nav class="alt-menu" id="altMenu" aria-label="Ana menü">
+  <a href="#bugun" data-r="bugun"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><span>Bugün</span></a>
+  <a href="#elifba" data-r="elifba"><svg viewBox="0 0 24 24"><path d="M9 3.5v13.5"/><path d="M15 9c0 4-1.5 8-6.5 9"/><circle cx="17.5" cy="5" r="1.1"/></svg><span>Elif-Ba</span></a>
+  <a href="#kuran" data-r="kuran"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg><span>Kur'an</span></a>
+  <a href="#hadis" data-r="hadis"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg><span>Hadis</span></a>
+  <a href="#hikaye" data-r="hikaye"><svg viewBox="0 0 24 24"><path d="M3.5 20c2-5 4.5-8 8.5-8s6.5 3 8.5 8"/><path d="M12 12V4"/><path d="M12 4c2.5 0 4 1 5.5 2.5C16 8 14.5 8.5 12 8.5"/></svg><span>Kıssalar</span></a>
+  <a href="#daha" data-r="daha"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg><span>Daha</span></a>
+</nav>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-arka" data-act="kapat"></div>
+  <div class="sheet-ic" role="dialog" aria-modal="true" id="sheetIc"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data/alfabe.js"></script>
+<script src="data/kuran.js"></script>
+<script src="data/hadisler.js"></script>
+<script src="data/hikayeler.js"></script>
+<script src="data/dualar.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

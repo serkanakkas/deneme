@@ -1,0 +1,15 @@
+{
+  "name": "Nur Rehberim",
+  "short_name": "Nur",
+  "description": "Arap alfabesi öğretici, günlük görevler, ayet ve hadis önerileri, kıssalar, tefsir, dualar ve namaz vakitleri.",
+  "lang": "tr",
+  "start_url": "./#bugun",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbfaf6",
+  "theme_color": "#183f73",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
