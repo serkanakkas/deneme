@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Site Yönetimi</title>
+  <meta name="description" content="Apartman ve site yönetimi: daireler, aidat, kasa, merkezi sistem yakıt paylaştırma, duyurular, arızalar ve genel kurul belgeleri.">
+  <meta name="theme-color" content="#1565c0">
+  <link rel="icon" href="simge.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="kabuk">
+    <header class="ust">
+      <button id="menu-dugme" class="dugme menu-dugme" aria-label="Menüyü aç/kapat">☰</button>
+      <span class="logo"><span aria-hidden="true">🏢</span> <span id="site-adi">Site Yönetimi</span></span>
+      <span class="ust-not" id="ust-not"></span>
+    </header>
+    <nav class="yan" id="yan-menu" aria-label="Bölümler"></nav>
+    <main id="icerik" tabindex="-1"></main>
+  </div>
+  <div id="yazdirma"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/ozet.js"></script>
+  <script src="js/bolumler.js"></script>
+  <script src="js/aidat.js"></script>
+  <script src="js/kasa.js"></script>
+  <script src="js/yakit.js"></script>
+  <script src="js/duyuru.js"></script>
+  <script src="js/genel-kurul.js"></script>
+  <script src="js/ayarlar.js"></script>
+  <script>SY.baslat();</script>
+</body>
+</html>

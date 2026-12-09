@@ -1,5 +1,7 @@
 # 🌍 Dünya Atlası
 
+> Bu depoda ayrıca **[🏢 Site Yönetimi](site-yonetimi/)** programı bulunur: apartman/site aidat, kasa, merkezi yakıt paylaştırma ve genel kurul belgeleri. Ayrıntılar için [site-yonetimi/README.md](site-yonetimi/README.md).
+
 Dünyadaki tüm ülkeleri (250 ülke ve bölge) Türkçe olarak tanıtan, kurulum gerektirmeyen bir web uygulaması.
 
 ## Neler var?
