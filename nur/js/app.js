@@ -113,7 +113,14 @@
   let arSes = null, sesUyarildi = false;
   const sesleriBul = () => { try { arSes = speechSynthesis.getVoices().find((v) => /^ar/i.test(v.lang)) || null; } catch (e) { arSes = null; } };
   if ("speechSynthesis" in window) { sesleriBul(); speechSynthesis.onvoiceschanged = sesleriBul; }
+  const android = window.NurAndroid || null;
   const soyle = (metin) => {
+    if (android) {
+      try {
+        if (!android.konus(metin)) toast("Arapça ses yok: Ayarlar → Metin okuma çıkışı'ndan Arapça ses paketini indir");
+      } catch (e) { toast("Sesli okuma başlatılamadı"); }
+      return;
+    }
     if (!("speechSynthesis" in window)) { toast("Bu cihaz sesli okumayı desteklemiyor"); return; }
     try {
       speechSynthesis.cancel();
@@ -757,10 +764,10 @@
         <label class="anahtar"><span>Okunuşları göster</span><input type="checkbox" data-ayar="okunus" ${S.ayar.okunus ? "checked" : ""}></label>
         <label class="anahtar"><span>Mealleri göster</span><input type="checkbox" data-ayar="meal" ${S.ayar.meal ? "checked" : ""}></label>
       </div></section>
-      <section class="bolum"><h3>Telefona kur</h3><div class="kart">
+      ${android ? "" : `<section class="bolum"><h3>Telefona kur</h3><div class="kart">
         ${kurulumOlayi ? `<button class="btn ana genis" data-act="kur">Uygulamayı ana ekrana ekle</button>` : ""}
         <p style="margin:${kurulumOlayi ? "10px" : "0"} 0 0"><b>Android (Chrome):</b> sağ üstteki ⋮ menüsü → "Ana ekrana ekle" ya da "Uygulamayı yükle".<br><b>iPhone (Safari):</b> Paylaş düğmesi → "Ana Ekrana Ekle".</p>
-        <p class="kucuk-not">Kurulduktan sonra internet olmadan da açılır (tilavet ve namaz vakitleri hariç).</p></div></section>
+        <p class="kucuk-not">Kurulduktan sonra internet olmadan da açılır (tilavet ve namaz vakitleri hariç).</p></div></section>`}
       <section class="bolum"><h3>Yedek</h3><div class="kart">
         <p style="margin:0">İlerlemeni başka bir cihaza taşımak için yedeği kopyala, diğer cihazda buraya yapıştır.</p>
         <div class="satir"><button class="btn" data-act="yedekKopyala">Yedeği kopyala</button></div>
@@ -967,7 +974,7 @@
   /* ---------- Başlat ---------- */
   rota = rotaOku();
   ciz(true);
-  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  if (!android && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) { /* çerçeve izin vermiyor */ }
   }
 }

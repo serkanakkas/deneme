@@ -1,0 +1,47 @@
+name: Nur Rehberim APK
+
+on:
+  push:
+    branches: [claude/vibrant-curie-17zcay]
+    paths: ["nur/**", "android/**", ".github/workflows/nur-apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: APK derle
+        working-directory: android
+        run: gradle --no-daemon assembleRelease
+
+      - name: APK'yı adlandır
+        run: cp android/app/build/outputs/apk/release/app-release.apk NurRehberim.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NurRehberim-apk
+          path: NurRehberim.apk
+
+      - name: İndirme sayfasına koy (Releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view nur-apk >/dev/null 2>&1; then
+            gh release create nur-apk --target "$GITHUB_SHA" --title "Nur Rehberim - Android" \
+              --notes "Telefona kurmak için NurRehberim.apk dosyasını indirip açın. Gerekirse 'Bilinmeyen kaynaklardan yüklemeye izin ver' seçeneğini onaylayın."
+          fi
+          gh release upload nur-apk NurRehberim.apk --clobber

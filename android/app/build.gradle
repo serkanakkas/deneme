@@ -1,0 +1,54 @@
+plugins {
+    id "com.android.application"
+}
+
+def surumNo = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+
+android {
+    namespace "com.nurrehberim.app"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.nurrehberim.app"
+        minSdk 24
+        targetSdk 34
+        versionCode surumNo
+        versionName "1.0." + surumNo
+    }
+
+    // Kişisel kullanım için sabit imza anahtarı: güncellemeler eski sürümün üzerine kurulabilsin.
+    signingConfigs {
+        nur {
+            storeFile file("nur.keystore")
+            storePassword "nurrehberim"
+            keyAlias "nur"
+            keyPassword "nurrehberim"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.nur
+        }
+        debug {
+            signingConfig signingConfigs.nur
+        }
+    }
+
+    // Web uygulamasının kendisi (nur/ klasörü) APK'nın içine gömülür.
+    sourceSets {
+        main {
+            assets.srcDirs = ["../../nur"]
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.11.0"
+}

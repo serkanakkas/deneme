@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bant">#FF183F73</color>
+    <color name="zemin">#FFFBFAF6</color>
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/zemin</item>
+        <item name="android:statusBarColor">@color/bant</item>
+        <item name="android:navigationBarColor">@color/bant</item>
+        <item name="android:colorAccent">@color/bant</item>
+    </style>
+</resources>
