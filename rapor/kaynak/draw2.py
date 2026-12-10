@@ -74,6 +74,12 @@ def notes(x,y,lines,size=2.6,title="NOTLAR"):
 # ============ SAYFA 1: 1000x1000 montaj ============
 def pl(P,ox,oy,s,lw=0.3,fill=None):
     poly([(ox+x*s,oy+y*s) for x,y in to_points(P)],lw,fill)
+def partial_cross(L,n,Lc):
+    pts=[(0,0)]
+    for c_ in [c for c in cb_slots(L,n) if c+1.75<Lc]: pts+=[(c_-1.75,0),(c_-1.75,5),(c_+1.75,5),(c_+1.75,0)]
+    pts+=[(Lc,0),(Lc,10)]
+    top=[p for p in to_points(cb_wave_top(L,n),16) if p[0]<=Lc+1e-6]
+    return pts+top[::-1]
 BLUE=colors.HexColor('#2F4F7F'); GREY=colors.HexColor('#BBBBBB')
 def fmt(v): return (f"{v:.2f}".rstrip('0').rstrip(',.') if abs(v-round(v))>1e-6 else str(int(round(v)))).replace('.',',')
 # ============ MONTAJ ============
@@ -108,38 +114,27 @@ def page_assembly(n,Wp,nb,pq,codes,title):
     dimh(ax+(3+s0)*k,ax+(3+s1)*k,ay+40*k,ay+40*k+6,"11")
     dimv(ay+35*k,ay+40*k,ax+(3+Ls)*k,ax+(3+Ls)*k+6,"5")
     # KESİT B-B: ara çubuk boyunca 2:1
-    bx0,by=343,205; Lc=40
+    bx0,by=343,205; Lc=cb_slots(inner,nb)[1]+2*WAVE_P
     text(bx0-6,by+70,"KESİT B-B (ara çubuk boyunca) 3:2",3.2,'DVB')
     box(bx0,by,3*k,40*k,0.35,GREY)  # yan çerçeve
     cs=[c for c in cb_slots(inner,nb) if c<Lc]
     for c_ in cs: box(bx0+(3+c_-1.5)*k,by,3*k,35*k,0.3,GREY)
-    P=[(x,y) for x,y in to_points([p for p in crossbar(inner,nb)])]
-    P=[(x,y) for x,y in P if x<=Lc]   # kırpılmış kısım
-    P=P+[(Lc,CB_H),(Lc,0)] if False else P
-    seg=[(x,y,g) for x,y,g in crossbar(inner,nb)]
-    # basit: kısmi çubuk çiz (alt kanallar + üst tırtıklar)
-    pts=[(0,0)]
-    for c_ in cs: pts+=[(c_-1.75,0),(c_-1.75,5),(c_+1.75,5),(c_+1.75,0)]
-    pts+=[(Lc,0),(Lc,10)]
-    import math
-    for c_ in [c for c in cb_serr(inner,nb) if c<Lc-2][::-1]:
-        pts+=[(c_+1.25,10)]+[(c_+1.25*math.cos(a),10+1.25*math.sin(a)) for a in [-(i/10)*math.pi for i in range(1,10)]]+[(c_-1.25,10)]
-    pts+=[(0,10)]
+    pts=partial_cross(inner,nb,Lc)
     poly([(bx0+(3+x)*k,by+(30+y)*k) for x,y in pts],0.3,colors.HexColor('#9FB6D6'))
     line(bx0+(3+Lc)*k,by-2,bx0+(3+Lc)*k,by+40*k+2,0.2,dash=(3,2))
     c0,c1=cs[0],cs[1]
     dimh(bx0+(3+c0)*k,bx0+(3+c1)*k,by,by-6,"22,22")
     dimv(by+30*k,by+40*k,bx0+(3+Lc)*k,bx0+(3+Lc)*k+6,"10")
     dimv(by,by+35*k,bx0,bx0-6,"35")
-    text(bx0+10,by-14,"Üst kenar: Ø2,5 yarım daire tırtık",2.4,col=DIMC)
+    text(bx0+10,by-14,"Üst kenar: dalga profil (çukur Ø2,5)",2.4,col=DIMC)
     rows=[("P1","Taşıyıcı lama 40x3, 90 kanal","3","994",str(nb),f"{nb*pq:,}".replace(',','.')),
-          (cross,f"Ara çubuk 10x2, {nb} kanal + tırtık","2",str(inner),"90",f"{90*pq:,}".replace(',','.')),
+          (cross,f"Ara çubuk 10x2, {nb} kanal + dalga","2",str(inner),"90",f"{90*pq:,}".replace(',','.')),
           (endf,"Çerçeve lama 40x3 (taşıyıcı uçları)","3",str(Wp),"2",str(2*pq)),
           (sidef,"Çerçeve lama 40x3 (yanlar)","3","994","2",str(2*pq))]
     table(245,185,[("Poz",10),("Parça",56),("t",8),("Boy",12),("Ad/pnl",14),(f"Toplam ({pq} pnl)",26)],rows)
     notes(245,150,["1. Geçmeli montaj: taşıyıcı üst kanalı 2,5x5 + ara çubuk alt kanalı 3,5x5.",
         "   Ara çubuk üst yüzeyi taşıyıcı üst yüzeyi ile aynı seviyede (flush).",
-        "2. Ara çubuk üst kenarı Ø2,5 yarım daire tırtıklı (kaymaz), göz başına 3 adet.",
+        "2. Ara çubuk üst kenarı dalga profilli (kaymaz): çukur Ø2,5, tepe R0,34, göz başına 7 dalga.",
         "3. Çerçeve lamalar tüm taşıyıcı ve ara çubuk uçlarına kaynaklanır.",
         "4. Kaynak sonrası asitleme + pasivasyon.",
         "5. Kanal ölçüleri NET ölçüdür; kerf telafisi CAM'de yapılır.",
@@ -181,50 +176,45 @@ parttable(240,205)
 c.showPage()
 
 # ============ SAYFA 4: ara çubuklar ============
-frame(4,"PARÇA RESİMLERİ – 2 mm ARA ÇUBUKLAR (P5, P6) – YARIM DAİRE TIRTIK","Genel 1:3 – Detay 6:1")
+frame(4,"PARÇA RESİMLERİ – 2 mm ARA ÇUBUKLAR (P5, P6) – DALGA PROFİL","Genel 1:3 – Detay 6:1")
 s=1/3
-for code,(ox,oy) in (('P5',(25,255)),('P6',(25,215))):
+for code,(ox,oy) in (('P5',(25,260)),('P6',(25,224))):
     n,t,L,Hh,tp,q=PARTS[code]; nb=tp[1]
     text(ox,oy+18,f"{code} – {n.upper()} – t = {t} mm – AISI 304 – {q:,} adet – ÖLÇEK 1:3".replace(',','.'),3.2,'DVB')
     pl(crossbar(L,nb),ox,oy,s,0.2)
     cs=cb_slots(L,nb)
     dimh(ox,ox+L*s,oy,oy-7,str(int(L)))
     dimh(ox+cs[0]*s,ox+cs[-1]*s,oy+10*s,oy+10*s+7,f"{nb-1} x 22,22 = {fmt((nb-1)*22.22)} (alt kanal eksenleri)")
-    text(ox,oy-13,f"{nb} alt kanal 3,5x5 – {len(cb_serr(L,nb))} adet Ø2,5 yarım daire",2.6)
-k=6; dx,dy=25,110; Ld=50
+    text(ox,oy-13,f"{nb} alt kanal 3,5x5 – {len(cb_valleys(L,nb))} adet dalga (çukur Ø2,5)",2.6)
+k=6; dx,dy=25,110
 text(dx,dy+88,"DETAY D – ARA ÇUBUK UÇ BÖLGESİ (P5 ve P6 aynı) – ÖLÇEK 6:1",3.2,'DVB')
 import math
-cs=cb_slots(994,45); ser=[x for x in cb_serr(994,45) if x<Ld-2]
-pts=[(0,0)]
-for c_ in [x for x in cs if x<Ld]: pts+=[(c_-1.75,0),(c_-1.75,5),(c_+1.75,5),(c_+1.75,0)]
-pts+=[(Ld,0),(Ld,10)]
-for c_ in ser[::-1]:
-    pts+=[(c_+1.25,10)]+[(c_+1.25*math.cos(a),10+1.25*math.sin(a)) for a in [-(i/16)*math.pi for i in range(1,16)]]+[(c_-1.25,10)]
-pts+=[(0,10)]
+cs=cb_slots(994,45); Ld=cs[1]+8*WAVE_P; vs=[x for x in cb_valleys(994,45) if x<Ld]
+pts=partial_cross(994,45,Ld)
 poly([(dx+x*k,dy+y*k) for x,y in pts],0.4)
 line(dx+Ld*k,dy-3,dx+Ld*k,dy+10*k+3,0.2,dash=(3,2))
 T=dy+10*k; B=dy
 dimv(B,T,dx,dx-8,"10")
 dimh(dx,dx+(cs[0]-1.75)*k,B,B-7,"6,41")
 dimh(dx+(cs[0]-1.75)*k,dx+(cs[0]+1.75)*k,B,B-14,"3,5")
-dimh(dx+cs[0]*k,dx+cs[1]*k,B,B-21,"22,22 (taşıyıcı adımı)")
+dimh(dx+cs[0]*k,dx+cs[1]*k,B,B-21,"22,22 (taşıyıcı adımı) = 7 x 3,174")
 dimv(B,B+5*k,dx+(cs[1]+1.75)*k,dx+(cs[1]+1.75)*k+6,"5")
-st=CS_P/4
-dimh(dx+cs[0]*k,dx+ser[0]*k,T,T+8,"5,555")
-dimh(dx+ser[0]*k,dx+ser[1]*k,T,T+15,"5,555")
-dimh(dx+(ser[2]-1.25)*k,dx+(ser[2]+1.25)*k,T,T+8,"Ø2,5")
-dimv(T-1.25*k,T,dx+(ser[4]+1.25)*k+2,dx+(ser[4]+1.25)*k+10,"R1,25")
-for c_ in ser: line(dx+c_*k,T-1.25*k-2,dx+c_*k,T+2,0.12,dash=(4,1.5))
-for c_ in [x for x in cs if x<Ld]: line(dx+c_*k,B-2,dx+c_*k,B+5*k+2,0.12,dash=(4,1.5))
-notes(25,75,["• Tırtık: yarım daire Ø2,5 (R1,25), merkez üst kenar üzerinde,",
- "  derinlik 1,25 mm. Her göz (22,22) içinde 3 adet, adım 22,22/4 = 5,555.",
- "• Tırtıklar taşıyıcı lamaların tam üstüne gelmez; taşıyıcı",
- "  ekseninden en yakın tırtık kenarına 4,3 mm (lama yüzüne 2,8 mm).",
+dimh(dx,dx+cs[0]*k,T,T+8,"8,16 düz")
+dimh(dx+cs[1]*k,dx+(cs[1]+WAVE_P)*k,T,T+8,"3,174 (dalga adımı)")
+v=vs[9]; dimh(dx+(v-RV)*k,dx+(v+RV)*k,T,T+16,"Ø2,5 çukur")
+dimv(T-(RC+RV)*k,T,dx+Ld*k,dx+Ld*k+8,"1,59")
+c2=cs[1]+2*WAVE_P
+text(dx+c2*k-14,T+24,"tepe R0,34",2.6,col=DIMC); line(dx+c2*k,T+1,dx+c2*k-4,T+22,0.15,DIMC)
+for c_ in [x for x in cs if x<Ld]: line(dx+c_*k,B-2,dx+c_*k,T+2,0.12,dash=(4,1.5))
+notes(25,75,["• Dalga profil: içbükey çukur Ø2,5 (R1,25) + dışbükey tepe R0,337, teğet geçişli.",
+ "  Dalga adımı 22,22 / 7 = 3,174 mm; toplam derinlik 1,25 + 0,337 = 1,59 mm.",
+ "• Tepeler taşıyıcı eksenlerine denk gelir (taşıyıcı üstünde çubuk tam yükseklikte).",
+ "• Uçlarda ilk taşıyıcı eksenine kadar (8,16 mm) üst kenar düzdür.",
  "• Alt kanal 3,5 x 5; taşıyıcı (3 mm) bu kanala oturur.",
- "• Kanal tabanı ile tırtık dibi arası et kalınlığı: 10 − 5 − 1,25 = 3,75 mm.",
- "• P5: 45 kanal, 132 tırtık – P6: 27 kanal, 78 tırtık.",
+ "• Kanal tabanı ile en yakın çukur dibi arası et: 10 − 5 − 1,59 = 3,41 mm.",
+ "• P5: 45 kanal, 308 dalga – P6: 27 kanal, 182 dalga.",
  "• Yaylar DXF'te gerçek yay (bulge) olarak çizilmiştir.",
- "• İnce şerit (10x2): mikro-bağlantı 0,3–0,5 mm, ısı birikimine dikkat."],2.5,"TIRTIK NOTLARI")
+ "• İnce şerit (10x2): mikro-bağlantı 0,3–0,5 mm, ısı birikimine dikkat."],2.5,"DALGA PROFİL NOTLARI")
 c.showPage()
 
 # ============ YERLEŞİM ============

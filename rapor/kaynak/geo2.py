@@ -5,14 +5,27 @@ GAP=2.0; MARGIN=3.0
 BB_L=994.0; BB_H=40.0; BS_W=2.5; BS_D=5.0; BS_P=11.0; BS_N=90
 # Ara çubuk 10x2: altta kanal 3,5 x 5, adım 22,22 ; üstte yarım daire D=2,5
 CB_H=10.0; CS_W=3.5; CS_D=5.0; CS_P=22.22
-SER_D=2.5; SER_R=SER_D/2; SER_PER_BAY=3            # her göz arasında 3 tırtık
+WAVES_PER_BAY=7; WAVE_P=CS_P/WAVES_PER_BAY          # dalga adımı 3,174
+RV=1.25; RC=WAVE_P/2-RV; WAVE_R=RV                  # çukur Ø2,5 (R1,25) – tepe R0,337
+QB=math.tan(math.radians(22.5))
 def bb_slots(): 
     first=(BB_L-(BS_N-1)*BS_P)/2; return [first+i*BS_P for i in range(BS_N)]
 def cb_slots(L,n):
     first=(L-(n-1)*CS_P)/2; return [first+j*CS_P for j in range(n)]
-def cb_serr(L,n):
-    s=cb_slots(L,n); st=CS_P/(SER_PER_BAY+1)
-    return [s[j]+k*st for j in range(n-1) for k in range(1,SER_PER_BAY+1)]
+def cb_wave_top(L,n):
+    """Üst kenar soldan sağa (x,y,bulge): çukur = Ø2,5 içbükey yarım daire, tepe = R0,337 dışbükey;
+    tepeler taşıyıcı eksenlerinde, uçlarda düz."""
+    sl=cb_slots(L,n); ym=CB_H-RC; c0,cl=sl[0],sl[-1]
+    P=[(0,CB_H,0),(c0,CB_H,-QB)]
+    x=c0+RC; valley=True
+    while True:
+        w=2*RV if valley else 2*RC
+        if not valley and x+2*RC>cl-RC+1e-6: break
+        P.append((x,ym,1.0 if valley else -1.0)); x+=w; valley=not valley
+    P+=[(x,ym,-QB),(cl,CB_H,0),(L,CB_H,0)]
+    return P
+def cb_valleys(L,n):
+    sl=cb_slots(L,n); return [sl[0]+WAVE_P/2+WAVE_P*i for i in range(int(round((sl[-1]-sl[0])/WAVE_P)))]
 # ---- konturlar: liste of (x,y,bulge) ; bulge DXF LWPOLYLINE anlamında
 def bearing(x0=0,y0=0):
     P=[(0,0,0),(BB_L,0,0),(BB_L,BB_H,0)]
@@ -24,21 +37,23 @@ def crossbar(L,n,x0=0,y0=0):
     P=[(0,0,0)]
     for c in cb_slots(L,n):
         a,b=c-CS_W/2,c+CS_W/2; P+=[(a,0,0),(a,CS_D,0),(b,CS_D,0),(b,0,0)]
-    P+=[(L,0,0),(L,CB_H,0)]
-    for c in reversed(cb_serr(L,n)):
-        P+=[(c+SER_R,CB_H,-1.0),(c-SER_R,CB_H,0)]      # sağdan sola, aşağı doğru yarım daire
-    P+=[(0,CB_H,0)]
+    P+=[(L,0,0)]
+    T=cb_wave_top(L,n)            # ters çevir: sağdan sola, bulge işareti değişir
+    for i in range(len(T)-1,0,-1):
+        P.append((T[i][0],T[i][1],-T[i-1][2]))
+    P.append((0,CB_H,0))
     return [(x0+x,y0+y,g) for x,y,g in P]
 def rect(L,H,x0=0,y0=0): return [(x0,y0,0),(x0+L,y0,0),(x0+L,y0+H,0),(x0,y0+H,0)]
-def to_points(P,seg=10):
-    """Yayları çizgiye çevir (PDF çizimi için)."""
+def to_points(P,seg=12):
+    """Yayları çizgiye çevir (PDF çizimi için); genel bulge."""
     out=[]
     for i,(x,y,g) in enumerate(P):
         out.append((x,y))
         if g:
-            x2,y2,_=P[(i+1)%len(P)]; cx,cy=(x+x2)/2,(y+y2)/2; r=math.hypot(x2-x,y2-y)/2
-            a0=math.atan2(y-cy,x-cx); sweep=-math.pi if g<0 else math.pi
-            for k in range(1,seg): a=a0+sweep*k/seg; out.append((cx+r*math.cos(a),cy+r*math.sin(a)))
+            x2,y2,_=P[(i+1)%len(P)]; th=4*math.atan(g); dx,dy=x2-x,y2-y; d=math.hypot(dx,dy)
+            mx,my=(x+x2)/2,(y+y2)/2; h=(d/2)/math.tan(th/2); nx,ny=-dy/d,dx/d
+            cx,cy=mx+h*nx,my+h*ny; r=math.hypot(x-cx,y-cy); a0=math.atan2(y-cy,x-cx)
+            for k in range(1,seg): a=a0+th*k/seg; out.append((cx+r*math.cos(a),cy+r*math.sin(a)))
     return out
 NB1000,NB600=45,27; NCROSS=90
 PARTS={ # kod: (ad, t, boy, en, tip, adet)
@@ -46,8 +61,8 @@ PARTS={ # kod: (ad, t, boy, en, tip, adet)
  'P2':("Çerçeve lama 40x3 – 1000 (1000 panel uç)",3,1000,40,'rect',175*2),
  'P3':("Çerçeve lama 40x3 – 994 (yan, her iki panel)",3,994,40,'rect',175*2+5*2),
  'P4':("Çerçeve lama 40x3 – 600 (600 panel uç)",3,600,40,'rect',5*2),
- 'P5':("Ara çubuk 10x2 – 994, 45 kanal + tırtık",2,994,10,('cross',NB1000),175*NCROSS),
- 'P6':("Ara çubuk 10x2 – 594, 27 kanal + tırtık",2,594,10,('cross',NB600),5*NCROSS),
+ 'P5':("Ara çubuk 10x2 – 994, 45 kanal + dalga",2,994,10,('cross',NB1000),175*NCROSS),
+ 'P6':("Ara çubuk 10x2 – 594, 27 kanal + dalga",2,594,10,('cross',NB600),5*NCROSS),
 }
 def outline(code,x0=0,y0=0):
     n,t,L,H,tp,q=PARTS[code]
@@ -78,7 +93,8 @@ def nest(t):
         else: groups.append([s,1])
     return groups,rps
 if __name__=='__main__':
-    print(bb_slots()[0],bb_slots()[-1]); print(cb_slots(994,45)[0],cb_slots(594,27)[0],len(cb_serr(994,45)),len(cb_serr(594,27)))
+    print(bb_slots()[0],bb_slots()[-1]); print(cb_slots(994,45)[0],len(cb_valleys(994,45)),len(cb_valleys(594,27)),WAVE_P,RC)
+    pts=to_points(crossbar(994,45)); print(min(p[1] for p in pts if p[1]>6),max(p[1] for p in pts),len(pts))
     for t in (3,2):
         g,r=nest(t); print(t,r,sum(n for _,n in g),len(g))
         for s,n in g:
